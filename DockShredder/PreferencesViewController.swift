@@ -2,64 +2,45 @@
 //  PreferencesViewController.swift
 //  DockShredder
 //
-//  Created by Pierre Hennequart on 12/10/2015.
-//  Copyright © 2015 Janalis. All rights reserved.
-//
 
 import Cocoa
 
-class PreferencesViewController: NSViewController
-{
-    
-    /**
-     * Click on Feedback button
-     *
-     * @param AnyObject sender
-     */
-    @IBAction func showFeedbackDialog(sender: AnyObject?)  {
-        DevMateKit.showFeedbackDialog(nil, inMode: DMFeedbackMode.IndependentMode)
-    }
-    
-    /**
-     * Click on launch at login option
-     *
-     * @param NSButton sender
-     */
-    @IBAction func toggleLaunchAtLogin(sender: NSButton)
-    {
-        let option: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionLaunchAtLogin)
-        Startup.setLaunchAtStartup(option)
-        if option {
-            if System.confirm("confirm.option.startup".localized) {
-                NSAppleScript(source: "tell application \"System Preferences\"\nactivate\nset current pane to pane \"com.apple.preference.users\"\nend tell")!.executeAndReturnError(nil)
-            }
-        }
-    }
-    
-    /**
-     * View will layout
-     */
-    override func viewWillLayout()
-    {
-        NSUserDefaults.standardUserDefaults().setBool(Startup.applicationIsInStartupItems(), forKey: Constant.optionLaunchAtLogin)
-    }
-    
-    /**
-     * View did load
-     */
-    override func viewDidLoad()
-    {
-        super.viewDidLoad()
-
-        // Do any additional setup after loading the view.
+final class PreferencesViewController: NSViewController {
+    @IBAction func showFeedbackDialog(_ sender: Any?) {
+        openProjectPage(path: "issues")
     }
 
-    override var representedObject: AnyObject? {
-        didSet {
-        // Update the view, if already loaded.
+    @IBAction func checkForUpdates(_ sender: Any?) {
+        openProjectPage(path: "releases")
+    }
+
+    @IBAction func toggleLaunchAtLogin(_ sender: NSButton) {
+        let shouldLaunch = sender.state == .on
+        do {
+            try Startup.setLaunchAtStartup(shouldLaunch)
+        } catch {
+            let isRegistered = Startup.applicationIsInStartupItems
+            sender.state = isRegistered ? .on : .off
+            UserDefaults.standard.set(isRegistered, forKey: Constant.optionLaunchAtLogin)
+            System.alert(message: error.localizedDescription)
         }
     }
 
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        UserDefaults.standard.set(
+            Startup.applicationIsInStartupItems,
+            forKey: Constant.optionLaunchAtLogin
+        )
+    }
 
+    private func openProjectPage(path: String) {
+        guard let url = URL(string: "https://github.com/janalis/dockshredder/\(path)") else {
+            System.alert(message: "Unable to open the project page.")
+            return
+        }
+        if !NSWorkspace.shared.open(url) {
+            System.alert(message: "Unable to open the project page.")
+        }
+    }
 }
-

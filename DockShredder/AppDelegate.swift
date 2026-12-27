@@ -2,257 +2,206 @@
 //  AppDelegate.swift
 //  DockShredder
 //
-//  Created by Pierre Hennequart on 12/10/2015.
-//  Copyright © 2015 Janalis. All rights reserved.
-//
 
 import Cocoa
 
-@NSApplicationMain
-class AppDelegate: NSObject, NSApplicationDelegate
-{    
-    var icon: Icon = Icon()
-    
-    /**
-     * Application did finish launching
-     *
-     * @param NSNotification
-     */
-    func applicationDidFinishLaunching(aNotification: NSNotification)
-    {
-        // Set default preferences
-        if NSUserDefaults.standardUserDefaults().objectForKey(Constant.optionAskForConfirmationBeforeDeletion) == nil {
-            NSUserDefaults.standardUserDefaults().setBool(true, forKey: Constant.optionAskForConfirmationBeforeDeletion)
+@main
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let icon = Icon()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: Constant.optionAskForConfirmationBeforeDeletion) == nil {
+            defaults.set(true, forKey: Constant.optionAskForConfirmationBeforeDeletion)
         }
-        if NSUserDefaults.standardUserDefaults().objectForKey(Constant.optionSendNotificationAfterDeletion) == nil {
-            NSUserDefaults.standardUserDefaults().setBool(true, forKey: Constant.optionSendNotificationAfterDeletion)
+        if defaults.object(forKey: Constant.optionSendNotificationAfterDeletion) == nil {
+            defaults.set(true, forKey: Constant.optionSendNotificationAfterDeletion)
         }
-        if NSUserDefaults.standardUserDefaults().objectForKey(Constant.optionLaunchAtLogin) == nil {
-            Startup.setLaunchAtStartup(false)
-            NSUserDefaults.standardUserDefaults().setBool(false, forKey: Constant.optionLaunchAtLogin)
+        if defaults.object(forKey: Constant.optionLaunchAtLogin) == nil {
+            defaults.set(false, forKey: Constant.optionLaunchAtLogin)
         }
-        // DevMate Tracking
-        DevMateKit.sendTrackingReport(nil, delegate: nil)
-        DevMateKit.setupIssuesController(nil, reportingUnhandledIssues: true)
     }
 
-    /**
-     * Application will terminate
-     *
-     * @param NSNotification
-     */
-    func applicationWillTerminate(aNotification: NSNotification)
-    {
-        // Insert code here to tear down your application
-    }
-    
-    /**
-     * Open file
-     *
-     * @param NSApplication sender
-     * @param String filename
-     */
-    @IBAction func openDocument(sender: NSApplication)
-    {
-        let confirm: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionAskForConfirmationBeforeDeletion)
-        let notify: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionSendNotificationAfterDeletion)
+    @IBAction func openDocument(_ sender: Any?) {
+        let defaults = UserDefaults.standard
+        let shouldConfirm = defaults.bool(forKey: Constant.optionAskForConfirmationBeforeDeletion)
+        let shouldNotify = defaults.bool(forKey: Constant.optionSendNotificationAfterDeletion)
         let openPanel = NSOpenPanel()
         openPanel.canChooseFiles = true
         openPanel.canCreateDirectories = true
         openPanel.canChooseDirectories = true
-        openPanel.directoryURL = nil
-        openPanel.allowedFileTypes = nil
-        if openPanel.runModal() == NSModalResponseOK {
-            let files = openPanel.URLs
-            if confirm && !System.confirm(files.count > 1 ? "confirm.delete.files".localized : "confirm.delete.file".localized) {
-                return
-            }
-            icon.startAnimation()
-            for file in files {
-                shredPath(file.path!)
-            }
-            icon.stopAnimation()
-            if notify {
-                System.pushNotification(files.count > 1 ? "alert.files.deleted".localized : "alert.file.deleted".localized)
-            }
-        }
-    }
-    
-    /**
-     * Open file
-     *
-     * @param NSApplication sender
-     * @param String filename
-     * @return Bool
-     */
-    func application(sender: NSApplication, openFile filename: String) -> Bool
-    {
-        let confirm: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionAskForConfirmationBeforeDeletion)
-        let notify: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionSendNotificationAfterDeletion)
-        if confirm && !System.confirm("confirm.delete.file".localized) {
-            return false
-        }
-        icon.startAnimation()
-        shredPath(filename)
-        icon.stopAnimation()
-        if notify {
-            System.pushNotification("alert.file.deleted".localized)
-        }
-            
-        return true
-    }
-    
-    /**
-     * Open files
-     *
-     * @param NSApplication sender
-     * @param [String] filenames
-     */
-    func application(sender: NSApplication, openFiles filenames: [String])
-    {
-        let confirm: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionAskForConfirmationBeforeDeletion)
-        let notify: Bool = NSUserDefaults.standardUserDefaults().boolForKey(Constant.optionSendNotificationAfterDeletion)
-        if confirm && !System.confirm(filenames.count > 1 ? "confirm.delete.files".localized : "confirm.delete.file".localized) {
+
+        guard openPanel.runModal() == .OK else { return }
+        let files = openPanel.urls
+        if shouldConfirm && !System.confirm(
+            message: files.count > 1 ? "confirm.delete.files".localized : "confirm.delete.file".localized
+        ) {
             return
         }
+
         icon.startAnimation()
+        defer { icon.stopAnimation() }
+        for file in files {
+            shredPath(path: file.path)
+        }
+        if shouldNotify {
+            System.pushNotification(
+                message: files.count > 1 ? "alert.files.deleted".localized : "alert.file.deleted".localized
+            )
+        }
+    }
+
+    func application(_ application: NSApplication, openFile filename: String) -> Bool {
+        let defaults = UserDefaults.standard
+        let shouldConfirm = defaults.bool(forKey: Constant.optionAskForConfirmationBeforeDeletion)
+        let shouldNotify = defaults.bool(forKey: Constant.optionSendNotificationAfterDeletion)
+        if shouldConfirm && !System.confirm(message: "confirm.delete.file".localized) {
+            return false
+        }
+
+        icon.startAnimation()
+        defer { icon.stopAnimation() }
+        shredPath(path: filename)
+        if shouldNotify {
+            System.pushNotification(message: "alert.file.deleted".localized)
+        }
+        return true
+    }
+
+    func application(_ application: NSApplication, openFiles filenames: [String]) {
+        let defaults = UserDefaults.standard
+        let shouldConfirm = defaults.bool(forKey: Constant.optionAskForConfirmationBeforeDeletion)
+        let shouldNotify = defaults.bool(forKey: Constant.optionSendNotificationAfterDeletion)
+        if shouldConfirm && !System.confirm(
+            message: filenames.count > 1 ? "confirm.delete.files".localized : "confirm.delete.file".localized
+        ) {
+            return
+        }
+
+        icon.startAnimation()
+        defer { icon.stopAnimation() }
         for filename in filenames {
-            shredPath(filename)
+            shredPath(path: filename)
         }
-        icon.stopAnimation()
-        if notify {
-            System.pushNotification(filenames.count > 1 ? "alert.files.deleted".localized : "alert.file.deleted".localized)
+        if shouldNotify {
+            System.pushNotification(
+                message: filenames.count > 1 ? "alert.files.deleted".localized : "alert.file.deleted".localized
+            )
         }
     }
-    
-    /**
-     * Shred a path
-     *
-     * @param String path
-     */
-    func shredPath(path: String)
-    {
-        let fileManager = NSFileManager.defaultManager()
-        var isDirectory: ObjCBool = ObjCBool(false)
-        if fileManager.fileExistsAtPath(path, isDirectory: &isDirectory) {
-            if isDirectory {
-                let enumerator:NSDirectoryEnumerator = fileManager.enumeratorAtPath(path)!
-                while let element = enumerator.nextObject() as? String {
-                    shredPath(path + "/" + element)
-                }
-                deleteFolder(path)
-            } else {
-                shredFile(NSURL(fileURLWithPath: path))
+
+    private func shredPath(path: String) {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { return }
+
+        if isDirectory.boolValue {
+            guard let enumerator = FileManager.default.enumerator(atPath: path) else { return }
+            while let element = enumerator.nextObject() as? String {
+                shredPath(path: (path as NSString).appendingPathComponent(element))
             }
+            deleteFolder(path: path)
+        } else {
+            _ = shredFile(url: URL(fileURLWithPath: path))
         }
     }
-    
-    /**
-     * Shred a file
-     *
-     * @param NSURL path
-     */
-    func shredFile(url: NSURL) -> Bool
-    {
+
+    private func shredFile(url: URL) -> Bool {
         do {
-            let path: String! = url.path
-            let infos: NSDictionary = try NSFileManager.defaultManager().attributesOfItemAtPath(path)
-            let fileSize: Double = infos["NSFileSize"]!.doubleValue
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            guard let fileSize = (attributes[.size] as? NSNumber)?.doubleValue else {
+                throw CocoaError(.fileReadUnknown)
+            }
             let bytes = String(Int(ceil(sqrt(fileSize))))
-            fillWithZeros(path, bytes: bytes)
-            fillWithOnes(path, bytes: bytes)
-            fillWithRandom(path, bytes: bytes)
-            deleteFile(path)
-            
+            try fillWithZeros(path: url.path, bytes: bytes)
+            try fillWithOnes(path: url.path, bytes: bytes)
+            try fillWithRandom(path: url.path, bytes: bytes)
+            try deleteFile(path: url.path)
             return true
         } catch {
-            print(error)
-            
+            NSLog("Unable to shred %@: %@", url.path, error.localizedDescription)
             return false
         }
     }
-    
-    /**
-     * Fill a file with zeros
-     *
-     * @param String path
-     * @param String bytes
-     */
-    func fillWithZeros(path: String, bytes: String)
-    {
-        let dd = NSTask()
-        dd.launchPath = "/bin/dd"
-        dd.arguments = ["if=/dev/zero", "bs=\(bytes)", "count=\(bytes)", "of=\(path)"]
-        dd.launch()
-        dd.waitUntilExit()
+
+    private func fillWithZeros(path: String, bytes: String) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/dd")
+        process.arguments = ["if=/dev/zero", "bs=\(bytes)", "count=\(bytes)", "of=\(path)"]
+        try run(process)
     }
-    
-    /**
-     * Fill a file with ones
-     *
-     * @param String path
-     * @param String bytes
-     */
-    func fillWithOnes(path: String, bytes: String)
-    {
-        let file: NSFileHandle = NSFileHandle(forWritingAtPath: path)!
-        let dd = NSTask()
-        dd.launchPath = "/bin/dd"
+
+    private func fillWithOnes(path: String, bytes: String) throws {
+        guard let file = FileHandle(forWritingAtPath: path) else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        defer { file.closeFile() }
+
+        let pipe = Pipe()
+        let dd = Process()
+        dd.executableURL = URL(fileURLWithPath: "/bin/dd")
         dd.arguments = ["if=/dev/zero", "bs=\(bytes)", "count=\(bytes)"]
-        let pipe = NSPipe()
         dd.standardOutput = pipe
-        dd.launch()
-        let tr = NSTask()
-        tr.launchPath = "/usr/bin/tr"
-        tr.arguments = ["'\\0'", "'\\377'"]
+
+        let tr = Process()
+        tr.executableURL = URL(fileURLWithPath: "/usr/bin/tr")
+        tr.arguments = ["\\000", "\\377"]
         tr.standardInput = pipe
         tr.standardOutput = file
-        tr.launch()
-        tr.waitUntilExit()
-        file.closeFile()
-    }
-    
-    /**
-     * Fill a file with random
-     *
-     * @param String path
-     * @param String bytes
-     */
-    func fillWithRandom(path: String, bytes: String)
-    {
-        let dd = NSTask()
-        dd.launchPath = "/bin/dd"
-        dd.arguments = ["if=/dev/urandom", "bs=\(bytes)", "count=\(bytes)", "of=\(path)"]
-        dd.launch()
+
+        try dd.run()
+        do {
+            try tr.run()
+        } catch {
+            pipe.fileHandleForWriting.closeFile()
+            dd.terminate()
+            dd.waitUntilExit()
+            throw error
+        }
+        pipe.fileHandleForWriting.closeFile()
         dd.waitUntilExit()
+        tr.waitUntilExit()
+        try checkSuccessfulExit(of: dd)
+        try checkSuccessfulExit(of: tr)
     }
-    
-    /**
-     * Delete a folder
-     *
-     * @param String path
-     */
-    func deleteFolder(path: String)
-    {
-        let rm = NSTask()
-        rm.launchPath = "/bin/rm"
-        rm.arguments = ["-r", "\(path)"]
-        rm.launch()
-        rm.waitUntilExit()
+
+    private func fillWithRandom(path: String, bytes: String) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/dd")
+        process.arguments = ["if=/dev/urandom", "bs=\(bytes)", "count=\(bytes)", "of=\(path)"]
+        try run(process)
     }
-    
-    /**
-     * Delete a file
-     *
-     * @param String path
-     */
-    func deleteFile(path: String)
-    {
-        let rm = NSTask()
-        rm.launchPath = "/bin/rm"
-        rm.arguments = ["\(path)"]
-        rm.launch()
-        rm.waitUntilExit()
+
+    private func deleteFolder(path: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/rm")
+        process.arguments = ["-r", path]
+        do {
+            try run(process)
+        } catch {
+            NSLog("Unable to delete folder %@: %@", path, error.localizedDescription)
+        }
+    }
+
+    private func deleteFile(path: String) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/rm")
+        process.arguments = [path]
+        try run(process)
+    }
+
+    private func run(_ process: Process) throws {
+        try process.run()
+        process.waitUntilExit()
+        try checkSuccessfulExit(of: process)
+    }
+
+    private func checkSuccessfulExit(of process: Process) throws {
+        guard process.terminationStatus == 0 else {
+            throw NSError(
+                domain: "DockShredder.Process",
+                code: Int(process.terminationStatus),
+                userInfo: [NSLocalizedDescriptionKey: "Command failed: \(process.executableURL?.path ?? "unknown")"]
+            )
+        }
     }
 }
-

@@ -168,7 +168,7 @@
                                     <font key="font" metaFont="system"/>
                                 </buttonCell>
                                 <connections>
-                                    <action selector="checkForUpdates:" target="AtU-Fm-TEh" id="yad-8H-6Tx"/>
+                                    <action selector="checkForUpdates:" target="fqM-XF-WwO" id="yad-8H-6Tx"/>
                                 </connections>
                             </button>
                             <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="FXp-c3-0NL">
@@ -186,7 +186,6 @@
                 </viewController>
                 <customObject id="M6Y-zs-if2" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
                 <userDefaultsController representsSharedInstance="YES" id="tyX-te-ARn"/>
-                <customObject id="AtU-Fm-TEh" customClass="SUUpdater"/>
             </objects>
             <point key="canvasLocation" x="146" y="582.5"/>
         </scene>

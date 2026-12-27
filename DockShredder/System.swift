@@ -2,61 +2,52 @@
 //  System.swift
 //  DockShredder
 //
-//  Created by Pierre Hennequart on 13/10/2015.
-//  Copyright © 2015 Janalis. All rights reserved.
-//
 
 import Cocoa
+import UserNotifications
 
-class System
-{    
-    /**
-     * Confirm
-     *
-     * @param String message
-     * @return Bool
-     */
-    static func confirm(message: String) -> Bool
-    {
+enum System {
+    static func confirm(message: String) -> Bool {
         let alert = NSAlert()
         alert.messageText = "DockShredder"
-        alert.addButtonWithTitle("button.ok".localized)
-        alert.addButtonWithTitle("button.cancel".localized)
+        alert.addButton(withTitle: "button.ok".localized)
+        alert.addButton(withTitle: "button.cancel".localized)
         alert.informativeText = message
-        if alert.runModal() == NSAlertFirstButtonReturn {
-            return true
-        }
-        
-        return false
+        return alert.runModal() == .alertFirstButtonReturn
     }
-    
-    /**
-     * Alert
-     *
-     * @param String message
-     */
-    static func alert(message: String)
-    {
+
+    static func alert(message: String) {
         let alert = NSAlert()
         alert.messageText = "DockShredder"
-        alert.addButtonWithTitle("button.ok".localized)
+        alert.addButton(withTitle: "button.ok".localized)
         alert.informativeText = message
         alert.runModal()
     }
-    
-    /**
-     * Push notification
-     *
-     * @param String message
-     */
-    static func pushNotification(message: String)
-    {
-        let notificationCenter = NSUserNotificationCenter.defaultUserNotificationCenter()
-        let notification = NSUserNotification()
-        notification.title = "DockShredder"
-        notification.informativeText = message
-        notification.deliveryDate = NSDate(timeIntervalSinceNow: 0)
-        notification.soundName = NSUserNotificationDefaultSoundName
-        notificationCenter.scheduleNotification(notification)
+
+    static func pushNotification(message: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "DockShredder"
+        content.body = message
+        content.sound = .default
+
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+            if let error {
+                NSLog("Unable to request notification authorization: %@", error.localizedDescription)
+                return
+            }
+            guard granted else { return }
+
+            let request = UNNotificationRequest(
+                identifier: UUID().uuidString,
+                content: content,
+                trigger: nil
+            )
+            center.add(request) { error in
+                if let error {
+                    NSLog("Unable to schedule notification: %@", error.localizedDescription)
+                }
+            }
+        }
     }
 }

@@ -1,15 +1,27 @@
-DockShredder
-============
+# DockShredder
 
+DockShredder is a macOS app that shreds selected files using the `dd` command-line utility. It targets the Apple Silicon `arm64` architecture and requires macOS 27 or later.
+
+## Download and install
+
+Download the latest `DockShredder-*-arm64.pkg` from the [GitHub Releases page](https://github.com/w5wa/dockshredder/releases/latest). The installer places DockShredder in `/Applications`.
+
+Release packages are currently unsigned. macOS Gatekeeper may warn before allowing installation.
+
+## Build a package
+
+On a Mac with Xcode installed, run:
+
+```sh
+bash scripts/build-pkg.sh 3.0.0
 ```
-license: MIT
-language: Swift
-platform: Mac OSX 10.10+
-```
 
-DockShredder is a GUI application using dd command-line utility.
-It aims to be compliant with the instructions of the Operating Manual NSIP (DoD 5220.22-M).
+The arm64 installer package is written to `build/`.
 
-Warning: DockShredder is a software shredder, it just makes for someone more difficult to recover your data. The only effective way to delete your data is to physically shred your computer.
+## Data safety
 
-Feel free to contribute
+DockShredder is a software shredder; it can only make data more difficult to recover. It cannot guarantee secure erasure on modern storage, including SSDs and APFS volumes. Physically destroying the storage device is the only dependable way to prevent recovery.
+
+## License
+
+DockShredder is distributed under the [MIT License](LICENSE).
