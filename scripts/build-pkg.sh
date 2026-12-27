@@ -16,7 +16,7 @@ xcodebuild \
     -target DockShredder \
     -configuration Release \
     -destination 'generic/platform=macOS' \
-    -buildDir "$build_dir" \
+    SYMROOT="$build_dir" \
     ARCHS=arm64 \
     ONLY_ACTIVE_ARCH=NO \
     CODE_SIGNING_ALLOWED=NO \
@@ -28,9 +28,16 @@ if [[ ! -d "$app_path" ]]; then
     exit 1
 fi
 
+if [[ "$(lipo -archs "$app_path/Contents/MacOS/DockShredder")" != "arm64" ]]; then
+    echo "Expected an arm64-only application" >&2
+    exit 1
+fi
+codesign --force --deep --sign - "$app_path"
+codesign --verify --deep --strict "$app_path"
+
 mkdir -p "$output_dir"
 pkgbuild \
-    --root "$app_path" \
+    --component "$app_path" \
     --install-location /Applications \
     --identifier com.janalis.DockShredder \
     --version "$version" \
